@@ -3,7 +3,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const MON=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'],DAY=['неділя','понеділок','вівторок','середа','четвер','п’ятниця','субота'];
 const KEY='sribnyi-ostriv-v2',BASE='https://sriblostriv.com.ua/';let db;const clone=o=>JSON.parse(JSON.stringify(o));
 const BLOBS={};let undo=[];
-function load(){try{const s=localStorage.getItem(KEY);if(s){db=JSON.parse(s);db.media=db.media.filter(m=>BLOBS[m.id]);db.people||=clone(SEED.people);db.board||=clone(SEED.board);mergeNew(SEED.articles);tidyDb();mergeFilms(SEED.films);return}}catch(e){}db=clone(SEED);db.rules=2}
+function load(){try{const s=localStorage.getItem(KEY);if(s){db=JSON.parse(s);db.media=db.media.filter(m=>BLOBS[m.id]);db.people||=clone(SEED.people);db.board||=clone(SEED.board);mergeNew(SEED.articles);tidyDb();mergeFilms(SEED.films);return}}catch(e){}db=clone(SEED);db.rules=3}
 function mergeNew(l){const have=new Set([...db.articles.map(a=>a.id),...(db.gone||[])]);let n=0;for(const a of l)if(!have.has(a.id)){db.articles.push(clone(a));n++}return n}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}seo()}
 function change(fn){undo.push(JSON.stringify(db));if(undo.length>40)undo.shift();fn();save()}
