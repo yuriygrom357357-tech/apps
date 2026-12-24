@@ -29,8 +29,18 @@ with P() as p:
     nav('journal');ok('обкладинка',g.locator('.book.closed .cover').count()==1);n=g.evaluate("Math.min(8,arts().length)")
     for i in range(n): g.click('[data-a=mnext]');ok(f'розворот {i+1}',g.locator('.mpos').inner_text()==f'Розворот {i+1} з {n}' and g.locator('.pr h3').count()==1)
     ok('кінець журналу',g.locator('[data-a=mnext]').is_disabled());g.click('[data-a=mprev]');ok('назад',f'{n-1} з' in g.inner_text('.mpos'));g.keyboard.press('ArrowLeft');ok('клавіша',f'{n-2} з' in g.inner_text('.mpos'));g.click('.pr .rd');g.wait_for_timeout(100);ok('читати статтю',g.locator('.artl h1').count()==1)
+    ok('рубрика Театр і кіно',g.evaluate("arts().filter(a=>a.cat==='Театр і кіно').length")==5)
+    nav('craft');ok('школа: троє дверей',g.locator('.door').count()==3 and g.locator('#sl li').count()==g.evaluate("crafts().length"))
+    for w in('actor','director','team'): g.click(f'[data-a=swho][data-id={w}]');ok('школа: '+w,0<g.locator('#sl li:visible').count()<28)
+    g.locator('[data-a=swho]').first.click()
+    for i in range(1,g.locator('[data-a=sland]').count()): g.locator('[data-a=sland]').nth(i).click();ok('школа: край '+g.locator('[data-a=sland]').nth(i).inner_text(),g.locator('#sl li:visible').count()>0)
+    g.locator('[data-a=sland]').first.click()
+    for q in('голос','камера','світло','маска'): g.fill('#sq',q);ok('пошук '+q,g.locator('#sl li:visible').count()>0)
+    g.fill('#sq','щщщ');ok('пошук порожній',g.locator('#s0').is_visible());g.fill('#sq','')
+    ok('школа: у кожного уроку джерело і місце',g.evaluate("crafts().every(a=>a.sources.length&&lm(a).who.length&&lm(a).step!=='Ще корисне')"),g.evaluate("crafts().filter(a=>lm(a).step==='Ще корисне').map(a=>a.id)"))
+    ok('школа: перевірки',g.evaluate("SEED.articles.filter(a=>a.ask).every(a=>gates(a).every(x=>x[1])&&a.ask[1][a.ask[2]])"),g.evaluate("SEED.articles.filter(a=>a.ask).flatMap(a=>gates(a).filter(x=>!x[1]).map(x=>a.id+': '+x[0]))"))
+    g.locator('.door').first.click();g.wait_for_timeout(120);ok('курс актора',g.locator('.ls .nn').count()>=15);g.click('.cprog .btn');g.wait_for_timeout(120);g.click('.qo .btn >> nth=0');ok('відповідь',g.inner_text('.qr')!='');g.click('[data-a=ldone]');g.wait_for_timeout(60);ok('пройдено','Зняти' in g.inner_text('[data-a=ldone]'));g.click('.lend a >> text=Увесь курс');g.wait_for_timeout(100);ok('прогрес','Пройдено 1' in g.inner_text('.cprog') and 'Продовжити' in g.inner_text('.cprog'))
     nav('craft')
-    for i in range(g.locator('.chip').count()): g.locator('.chip').nth(i).click();ok(f'майстерня: фільтр {i}',g.locator('[data-cat]:visible').count()>0)
     g.click('[data-a=wgo]');ok('розігрів почато','1. Дихання' in g.inner_text('.wn'));g.wait_for_timeout(1300);ok('таймер іде',g.inner_text('.wc') in('59 с','58 с'));g.click('[data-a=wgo]');ok('пауза',g.inner_text('[data-a=wgo]')=='Продовжити')
     for i in range(5): g.click('[data-a=wnext]')
     ok('розігрів завершено','Готово' in g.inner_text('.wn'));g.click('.day a');g.wait_for_timeout(100);ok('джерело вправи',g.locator('.artl h1').count()==1)
@@ -154,7 +164,7 @@ with P() as p:
     # мобільний
     m=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True,reduced_motion='reduce',timezone_id='Europe/Kyiv').new_page();m.on('pageerror',lambda e:E.append(str(e)))
     m.goto(U+'#/cabinet');m.wait_for_timeout(300);enter(m)
-    for h in('','people','people/raievskyi','board','cabinet/people','cabinet/board','cabinet/house','cinema','cinema/sarka','cabinet/cinema','cabinet/approve','play/krykhitko','journal','journal/shchedryk','craft','craft/cues','cabinet/editor','cabinet/help','cabinet/content','cabinet/seo','cabinet/smm'):
+    for h in('','people','people/raievskyi','board','cabinet/people','cabinet/board','cabinet/house','cinema','cinema/sarka','cabinet/cinema','cabinet/approve','play/krykhitko','journal','journal/shchedryk','craft','craft/actor','craft/cues','craft/hagen','cabinet/editor','cabinet/help','cabinet/content','cabinet/seo','cabinet/smm'):
         m.goto('about:blank');m.goto(U+'#/'+h);m.wait_for_timeout(500);w=m.evaluate("document.documentElement.scrollWidth");ok('моб. ширина '+h,w<=390,w);m.screenshot(path='m_'+(h or 'home').replace('/','_')+'.png')
     m.goto(U+'#/afisha');m.wait_for_timeout(200);m.tap('.burger');m.tap('.nav >> text=Журнал');m.wait_for_timeout(200);ok('моб. меню',m.url.endswith('journal'))
     import http.server,threading,functools,shutil,os
