@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright as P
-import json
+import json,secrets
 U='file:///home/claude/site/sribnyi-ostriv.html';R=[];E=[]
 def ok(n,c,x=''): R.append(bool(c)); print('OK ' if c else 'FAIL',n,x if not c else '')
 with P() as p:
@@ -13,7 +13,7 @@ with P() as p:
     g.select_option('.conc [name=p]','krykhitko');ok('дві дати',g.locator('.conc [name=s] option').count()==2)
     with c.expect_page() as n: g.click('.conc button')
     n.value.wait_for_timeout(150);ok('квиток у конс’єржі',any('201411' in q for q in Q),Q[-1:]);n.value.close()
-    for t,h in(('Афіша','afisha'),('Вистави','plays'),('Журнал','journal'),('Майстерня','craft'),('Кінозал','cinema'),('Театр','theatre'),('Як нас знайти','visit')):
+    for t,h in(('Афіша','afisha'),('Вистави','plays'),('Журнал','journal'),('Майстерня','craft'),('Кінозал','cinema'),('Театр','theatre'),('Актори','people'),('Оголошення','board')):
         g.click(f'.nav >> text="{t}"');g.wait_for_timeout(80);ok('меню '+t,g.url.endswith(h))
     hr=g.evaluate("location.hash='#/afisha',0");g.wait_for_timeout(150)
     for i in range(g.locator('.row .btn').count()):
@@ -36,6 +36,50 @@ with P() as p:
     ok('розігрів завершено','Готово' in g.inner_text('.wn'));g.click('.day a');g.wait_for_timeout(100);ok('джерело вправи',g.locator('.artl h1').count()==1)
     for a in g.evaluate("crafts().map(a=>a.id)"): nav('craft/'+a);ok('майстерня '+a,g.locator('.artl h1').count()==1 and g.locator('aside a[href^=http]').count()>0)
     import os
+    # вхід
+    PW=secrets.token_hex(6)
+    def enter(q,first=True):
+        q.fill('[name=p1]',PW)
+        if first: q.fill('[name=p2]',PW)
+        q.click('.lg .btn.sil');q.wait_for_selector('.cab',timeout=8000)
+    nav('');ok('без входу немає кнопки змін',g.locator('.ebar').count()==0);g.click('.lock');g.wait_for_timeout(100);ok('без пароля кабінет закрито',g.locator('.cab').count()==0 and 'Створіть пароль' in g.inner_text('.lg'))
+    g.fill('[name=p1]',PW);g.fill('[name=p2]',PW+'x');g.click('.lg .btn.sil');ok('паролі не збігаються','не збігаються' in g.inner_text('#le'));enter(g);ok('увійшов',g.locator('h1').inner_text()=='Помічник')
+    ok('пароль не лежить відкрито',PW not in g.evaluate("JSON.stringify(localStorage)"));g.click('.tabs >> text=Вийти');g.wait_for_timeout(100);nav('cabinet/approve');ok('після виходу закрито',g.locator('.cab').count()==0)
+    g.fill('[name=p1]','hybnyi-parol');g.click('.lg .btn.sil');g.wait_for_timeout(700);ok('хибний пароль','не підходить' in g.inner_text('#le'));g.click('text=Забули пароль?');ok('скидання',g.locator('[data-a=wipe]').is_visible());enter(g,False);ok('вхід удруге',g.locator('.cab').count()==1)
+    # актори й оголошення
+    nav('people');ok('актори',g.locator('.pcard').count()==15 and g.locator('.pl-l').count()==1)
+    for i in g.evaluate("crew().map(p=>p.id)"): nav('people/'+i);ok('людина '+i,g.locator('.per h1').count()==1 and 'undefined' not in g.inner_text('#app'))
+    nav('people/dukhota');ok('ролі зі складу','Мелашка' in g.inner_text('.rl') and g.locator('.row').count()>0);nav('play/kaidash');g.click('.cast >> text=Валерія Духота');g.wait_for_timeout(100);ok('ім’я веде на сторінку',g.url.endswith('people/dukhota'))
+    g.click('.ebar button');g.wait_for_timeout(200);ok('змінити цю сторінку',g.input_value('[data-hp=name]')=='Валерія Духота');g.click('[data-hp=text]');ok('підказка поля','Три-чотири' in g.inner_text('.tip p'))
+    g.fill('[data-hp=text]','Нова розповідь.');g.press('[data-hp=text]','Tab');ok('розповідь змінено',g.evaluate("person('dukhota').text")=='Нова розповідь.')
+    g.set_input_files('[data-up=pic]','img/hall.jpg');g.wait_for_timeout(200);nav('people/dukhota');ok('портрет лишився після оновлення',g.locator('.per .face img').count()==1)
+    g.evaluate("location.hash='#/cabinet/people'");g.wait_for_timeout(150);g.click('[data-a=padd]');ok('нова людина прихована',g.evaluate("db.people.at(-1).hidden"));g.click('.toast button') if g.locator('.toast button').count() else None
+    nav('cabinet/board');g.click('[data-a=bnew][data-id=cast]');g.click('text=Опублікувати оголошення');ok('порожня заготовка не проходить',g.evaluate("db.board.length")==2)
+    g.fill('[data-f=badd] [name=text]','Шукаємо актора. Прослуховування 10 лютого о 15:00.');g.click('text=Опублікувати оголошення');ok('оголошення',g.evaluate("onBoard().length")==3);nav('board');ok('оголошення на сайті','Шукаємо актора' in g.inner_text('.ntg'))
+    nav('cabinet/house');g.fill('[data-st=address]','Київ, вул. Пробна, 1');g.press('[data-st=address]','Tab');g.fill('[data-sr=big]','Проба');g.press('[data-sr=big]','Tab');nav('theatre');ok('театр змінено','Пробна' in g.inner_text('#app') and 'Проба' in g.inner_text('.big'))
+    nav('play/obman');g.click('.ebar button');g.wait_for_timeout(200);ok('відкрив потрібну виставу',g.input_value('#pe')=='obman');v=g.input_value('[data-pc=cast]');g.fill('[data-pc=cast]',v+'\nПосильний: Ніка Лапченко');g.press('[data-pc=cast]','Tab');ok('склад змінено',g.evaluate("roles(person('lapchenko')).length")==3)
+    nav('journal/lesia');g.click('.ebar button');g.wait_for_timeout(200);g.fill('.box[data-art] [data-q=title]','Нова назва');g.press('.box[data-art] [data-q=title]','Tab');ok('статтю змінено',g.evaluate("db.articles.find(a=>a.id==='lesia').title")=='Нова назва')
+    nav('cinema/aida');g.click('.ebar button');g.wait_for_timeout(200);g.fill('[data-fe=text]','Інший опис запису.');g.press('[data-fe=text]','Tab');ok('запис змінено',g.evaluate("film('aida').text")=='Інший опис запису.')
+    # календар
+    nav('cabinet/content');g.click('[data-a=cmon][data-id="1"]');g.click('[data-a=cmon][data-id="1"]');g.click('[data-id="2027-02-20"]');g.select_option('.cadd [name=play]','kaidash');g.click('text=Поставити в афішу');ok('календар: показ',g.evaluate("db.shows.some(s=>s.at==='2027-02-20T17:00'&&s.play==='kaidash')"));ok('календар лишився на місяці','Лютий' in g.inner_text('.cal-h'))
+    g.locator('[data-a=off]').first.click();ok('скасований лишається',g.evaluate("bill().length-upcoming().length")==1);nav('afisha');ok('видно скасування','Скасовано' in g.inner_text('.rows') and g.evaluate("events().some(e=>e.eventStatus.includes('Cancelled'))"))
+    nav('cabinet/help');ok('привітання','важливо сьогодні' in g.inner_text('.chat'))
+    def say0(t): g.fill('#say',t);g.press('#say','Enter');g.wait_for_timeout(60);return g.locator('.msg.bot').last.inner_text()
+    for q,w in(('Як змінити пароль?','Довідку'),('Як додати виставу?','календар'),('Як скасувати показ?','Скасуй'),('Як додати фото?','Додати файл'),('Як змінити склад?','Хто грає'),('Як виправити текст?','відкрийте на сайті')): r=say0(q);ok('підказка: '+q,w in r,r)
+    r=say0('Кайдашева сім’я 14 лютого о 17:00, Аладдін 15 лютого о 12:00');ok('кілька показів','показів: 2' in r,r)
+    r=say0('Попередження до Кайдашевої сім’ї 14 лютого: початок о 18:00');ok('попередження',g.evaluate("db.shows.some(s=>s.note==='Початок о 18:00.')"),r)
+    r=say0('Скасуй Аладдіна 15 лютого');ok('скасування словами','Скасовано' in r,r)
+    r=say0('Оголошення: Театр шукає актора на роль сусіда. Прослуховування 10 лютого о 15:00.');ok('оголошення словами','шукаємо акторів' in r and '10 лютого' in r,r)
+    r=say0('Додай актора Іван Пробний');ok('новий актор',g.evaluate("db.people.at(-1).name")=='Іван Пробний',r);r=say0('Допиши про Івана Пробного: Грає у театрі з 2026 року.');ok('розповідь словами','2026' in g.evaluate("db.people.at(-1).text"),r)
+    r=say0('Хто така Валерія Духота?');ok('хто це','Мелашка' in r,r)
+    g.set_input_files('#file','img/hall.jpg');g.wait_for_timeout(100);r=say0('це Юрій Кочерга');ok('портрет словами',g.evaluate("!!person('kocherha').pic"),r)
+    r=say0('https://www.youtube.com/watch?v=abcdefghijz');r=say0('«Лісова пісня», театр у Рівному');ok('відео за посиланням',g.evaluate("waitFilms().some(f=>f.title==='Лісова пісня')"),r)
+    r=say0('Підтверди відео');g.locator('.msg.bot').last.locator('text=Опублікувати «Лісова пісня»').click();ok('відео підтверджено',g.evaluate("top10().some(f=>f.title==='Лісова пісня')"))
+    r=say0('Оголошення: гастролі у Москві');ok('межі тем у помічника','заборонена' in r,r)
+    for h in('help','approve','content','board','people','house','editor','cinema','seo','smm','guide'):
+        nav('cabinet/'+h);ok('кабінет '+h,g.locator('.pane h1').count()==1);ok('підказка '+h,h=='help' or g.locator('.tip').count()==1)
+    g.fill('.tip input','як дати оголошення?');g.click('.tip button');g.wait_for_timeout(300);ok('запитання з будь-якого розділу','своїми словами' in g.locator('.msg.bot').last.inner_text())
+    g.click('.tabs >> text=Повернути початковий');g.evaluate("undo=[];chat=[]")
     # кінозал
     nav('cinema');ok('десятка',g.locator('.f10 li').count()==10 and 'Топ-10' in g.inner_text('.hall'));ok('картини на місці',all(os.path.exists(f'media/{k}.webp') for k in g.evaluate("db.films.filter(f=>f.photo).map(f=>f.photo.key)")))
     for i in range(10):
@@ -49,14 +93,14 @@ with P() as p:
     def add(u):
         g.fill('.fadd [name=url]',u);g.fill('.fadd [name=title]','Проба');g.fill('.fadd [name=theatre]','Театр');g.fill('.fadd [name=text]','Опис вистави у двох коротких реченнях для перевірки форми.');g.click('.fadd button');g.wait_for_timeout(150)
     add('http://bad.test');ok('без https не приймає',g.evaluate("waitFilms().length")==0);add('https://youtu.be/BCYvnoie8IQ');ok('дубль не приймає',g.evaluate("waitFilms().length")==0);add('https://www.youtube.com/watch?v=abcdefghijk');ok('знахідка в черзі',g.url.endswith('approve') and g.evaluate("waitFilms()[0].yt")=='abcdefghijk')
-    g.evaluate("localStorage.clear()")
+    g.evaluate("localStorage.removeItem(KEY)")
     ok('межі тем: сайт чистий',g.evaluate("SEED.articles.concat(SEED.films,SEED.plays).filter(offTopic).length")==0);ok('межі тем: фільтр',g.evaluate("['Росія','театр у Москві','радянський театр','Soviet','https://a.ru/x'].every(offTopic)&&!['Попросіть партнера','просіяти','Європа'].some(offTopic)"))
-    g.evaluate("db.rules=1;db.films=[{id:'paris',title:'x'},{id:'grimes',title:'y'},{id:'aida',title:'Аїда',theatre:'t',text:'t',url:'https://a.b'}];db.articles.find(a=>a.id==='kurbas').status=undefined;save();load()");ok('оновлення старого браузера',g.evaluate("!film('paris')&&!film('grimes')&&top10().length===10&&db.articles.find(a=>a.id==='kurbas').status==='wait'"));g.evaluate("localStorage.clear()")
+    g.evaluate("db.rules=1;db.films=[{id:'paris',title:'x'},{id:'grimes',title:'y'},{id:'aida',title:'Аїда',theatre:'t',text:'t',url:'https://a.b'}];db.articles.find(a=>a.id==='kurbas').status=undefined;save();load()");ok('оновлення старого браузера',g.evaluate("!film('paris')&&!film('grimes')&&top10().length===10&&db.articles.find(a=>a.id==='kurbas').status==='wait'"));g.evaluate("localStorage.removeItem(KEY)")
     ok('фото на місці',all(k in('leontovych','goldoni','hall') or os.path.exists(f'media/{k}.webp') for k in g.evaluate("db.articles.filter(a=>a.photo).map(a=>a.photo.key)")))
     for i in ids: nav('play/'+i);ok('вистава '+i,g.locator('.cast div').count()>3)
     # узгодження
     nav('journal/babies');ok('неузгоджене не видно',g.locator('text=Такої сторінки немає').count()==1)
-    nav('');g.click('text=Вхід для адміністратора');g.wait_for_timeout(150);ok('вхід відкриває узгодження',g.locator('h1').inner_text()=='Узгодження')
+    nav('');g.click('text=Вхід для адміністратора >> nth=-1');g.wait_for_timeout(150);ok('вхід відкриває помічника',g.locator('h1').inner_text()=='Помічник');nav('cabinet/approve')
     n0=g.evaluate("waiting()");ok('лічильник',g.inner_text('.cnt')==str(n0))
     g.click('[data-a=back]');ok('просить зауваження',g.evaluate("waitArts().length")==4)
     g.fill('.nt','додай адресу театру');g.click('[data-a=back]');g.wait_for_timeout(60);ok('повернуто',g.evaluate("backArts()[0].note")=='додай адресу театру');g.click('[data-a=again]')
@@ -108,7 +152,8 @@ with P() as p:
     g.click('.tabs >> text=Довідка');g.wait_for_timeout(150);ok('довідка',g.locator('h1').inner_text()=='Довідка');g.click('text=Відкрити сайт');ok('на сайт',g.url.endswith('#/'))
     # мобільний
     m=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True,reduced_motion='reduce',timezone_id='Europe/Kyiv').new_page();m.on('pageerror',lambda e:E.append(str(e)))
-    for h in('','cinema','cinema/sarka','cabinet/cinema','cabinet/approve','play/krykhitko','journal','journal/shchedryk','craft','craft/cues','cabinet/editor','cabinet/help','cabinet/content','cabinet/seo','cabinet/smm'):
+    m.goto(U+'#/cabinet');m.wait_for_timeout(300);enter(m)
+    for h in('','people','people/raievskyi','board','cabinet/people','cabinet/board','cabinet/house','cinema','cinema/sarka','cabinet/cinema','cabinet/approve','play/krykhitko','journal','journal/shchedryk','craft','craft/cues','cabinet/editor','cabinet/help','cabinet/content','cabinet/seo','cabinet/smm'):
         m.goto('about:blank');m.goto(U+'#/'+h);m.wait_for_timeout(500);w=m.evaluate("document.documentElement.scrollWidth");ok('моб. ширина '+h,w<=390,w);m.screenshot(path='m_'+(h or 'home').replace('/','_')+'.png')
     m.goto(U+'#/afisha');m.wait_for_timeout(200);m.tap('.burger');m.tap('.nav >> text=Журнал');m.wait_for_timeout(200);ok('моб. меню',m.url.endswith('journal'))
     import http.server,threading,functools,shutil,os
@@ -117,7 +162,7 @@ with P() as p:
     class H(http.server.SimpleHTTPRequestHandler):
         def log_message(s,*a): pass
     S=http.server.ThreadingHTTPServer(('127.0.0.1',8765),functools.partial(H,directory='/tmp/web'));threading.Thread(target=S.serve_forever,daemon=True).start()
-    w=b.new_context().new_page();w.on('pageerror',lambda e:E.append(str(e)));w.goto('http://127.0.0.1:8765/#/cabinet/approve');w.wait_for_timeout(900)
+    w=b.new_context().new_page();w.on('pageerror',lambda e:E.append(str(e)));w.goto('http://127.0.0.1:8765/#/cabinet/approve');w.wait_for_timeout(900);enter(w);w.wait_for_timeout(500)
     ok('пропозиція робота в черзі',w.evaluate("waitArts().some(a=>a.id==='r1')"));ok('небезпечне джерело відкинуто',not w.evaluate("db.articles.some(a=>a.id==='bad')"))
     ok('вистава робота в черзі',w.evaluate("waitFilms().some(f=>f.id==='kf1')&&!film('kf2')&&!film('kf3')"));w.click('[data-art=r1] [data-a=pub]');ok('пропозицію опубліковано',w.evaluate("arts()[0].id==='r1'||arts().some(a=>a.id==='r1')"));w.goto('about:blank');w.goto('http://127.0.0.1:8765/#/cabinet/editor');w.wait_for_timeout(700);ok('не дублюється',w.evaluate("db.articles.filter(a=>a.id==='r1').length")==1);w.click('[data-a=robo]');w.wait_for_timeout(300);ok('кнопка перевірки','28 грудня' in w.inner_text('.rs'),w.inner_text('.rs'))
     b.close()
