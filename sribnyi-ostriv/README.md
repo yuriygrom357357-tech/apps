@@ -9,3 +9,5 @@
 Дані вистав і статей лежать у `source/src/data.js`.
 
 Фото: Микола Леонтович і Карло Гольдоні (гравюра Г. Цумпе) – суспільне надбання; інтер'єр театру імені Лесі Українки – Vi Ko, CC BY-SA 4.0, кадровано. Усе з Wikimedia Commons.
+
+Шрифти (ліцензія OFL): Great Vibes, Cormorant Infant, Forum, Commissioner. `img/pen-cyr.woff` – Great Vibes зі збільшеним відступом після літери «С».
