@@ -13,3 +13,5 @@
 Шрифти (ліцензія OFL): Great Vibes, Cormorant Infant, Forum, Commissioner. `img/pen-cyr.woff` – Great Vibes зі збільшеним відступом після літери «С».
 
 Сцена – шейдер `source/src/curtain.js`: нічний острів і бордовий оксамит. Афіші тимчасові: класичний живопис у суспільному надбанні (Вікісховище), автори й назви у `PAINT` в `source/src/art.js`. Їх замінять фото вистав від театру.
+
+Журнал: статті в `source/src/articles.js`, фото в `media/`, гортання в `source/src/magazine.js`. Майстерня (`#/craft`) – матеріали з `sec:'craft'`. Пропозиції робота – `robot/`, формат описано в `robot/README.md`.

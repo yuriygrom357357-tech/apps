@@ -13,7 +13,7 @@ with P() as p:
     g.select_option('.conc [name=p]','krykhitko');ok('дві дати',g.locator('.conc [name=s] option').count()==2)
     with c.expect_page() as n: g.click('.conc button')
     n.value.wait_for_timeout(150);ok('квиток у конс’єржі',any('201411' in q for q in Q),Q[-1:]);n.value.close()
-    for t,h in(('Афіша','afisha'),('Вистави','plays'),('Журнал','journal'),('Відео','video'),('Театр','theatre'),('Як нас знайти','visit')):
+    for t,h in(('Афіша','afisha'),('Вистави','plays'),('Журнал','journal'),('Майстерня','craft'),('Відео','video'),('Театр','theatre'),('Як нас знайти','visit')):
         g.click(f'.nav >> text="{t}"');g.wait_for_timeout(80);ok('меню '+t,g.url.endswith(h))
     hr=g.evaluate("location.hash='#/afisha',0");g.wait_for_timeout(150)
     for i in range(g.locator('.row .btn').count()):
@@ -26,14 +26,25 @@ with P() as p:
     for i in range(g.locator('.chip').count()):
         g.locator('.chip').nth(i).click();ok(f'рубрика {i}',g.locator('[data-cat]:visible').count()>0)
     for a in g.evaluate("arts().map(a=>a.id)"): nav('journal/'+a);ok('стаття '+a,g.locator('.artl h1').count()==1 and g.locator('aside a[href^=http]').count()>0)
+    nav('journal');ok('обкладинка',g.locator('.book.closed .cover').count()==1);n=g.evaluate("Math.min(8,arts().length)")
+    for i in range(n): g.click('[data-a=mnext]');ok(f'розворот {i+1}',g.locator('.mpos').inner_text()==f'Розворот {i+1} з {n}' and g.locator('.pr h3').count()==1)
+    ok('кінець журналу',g.locator('[data-a=mnext]').is_disabled());g.click('[data-a=mprev]');ok('назад',f'{n-1} з' in g.inner_text('.mpos'));g.keyboard.press('ArrowLeft');ok('клавіша',f'{n-2} з' in g.inner_text('.mpos'));g.click('.pr .rd');g.wait_for_timeout(100);ok('читати статтю',g.locator('.artl h1').count()==1)
+    nav('craft')
+    for i in range(g.locator('.chip').count()): g.locator('.chip').nth(i).click();ok(f'майстерня: фільтр {i}',g.locator('[data-cat]:visible').count()>0)
+    g.click('[data-a=wgo]');ok('розігрів почато','1. Дихання' in g.inner_text('.wn'));g.wait_for_timeout(1300);ok('таймер іде',g.inner_text('.wc') in('59 с','58 с'));g.click('[data-a=wgo]');ok('пауза',g.inner_text('[data-a=wgo]')=='Продовжити')
+    for i in range(5): g.click('[data-a=wnext]')
+    ok('розігрів завершено','Готово' in g.inner_text('.wn'));g.click('.day a');g.wait_for_timeout(100);ok('джерело вправи',g.locator('.artl h1').count()==1)
+    for a in g.evaluate("crafts().map(a=>a.id)"): nav('craft/'+a);ok('майстерня '+a,g.locator('.artl h1').count()==1 and g.locator('aside a[href^=http]').count()>0)
+    import os
+    ok('фото на місці',all(k in('leontovych','goldoni','hall') or os.path.exists(f'media/{k}.webp') for k in g.evaluate("db.articles.filter(a=>a.photo).map(a=>a.photo.key)")))
     for i in ids: nav('play/'+i);ok('вистава '+i,g.locator('.cast div').count()>3)
     # узгодження
     nav('journal/babies');ok('неузгоджене не видно',g.locator('text=Такої сторінки немає').count()==1)
     nav('');g.click('text=Вхід для адміністратора');g.wait_for_timeout(150);ok('вхід відкриває узгодження',g.locator('h1').inner_text()=='Узгодження')
     n0=g.evaluate("waiting()");ok('лічильник',g.inner_text('.cnt')==str(n0))
-    g.click('[data-a=back]');ok('просить зауваження',g.evaluate("waitArts().length")==1)
+    g.click('[data-a=back]');ok('просить зауваження',g.evaluate("waitArts().length")==3)
     g.fill('.nt','додай адресу театру');g.click('[data-a=back]');g.wait_for_timeout(60);ok('повернуто',g.evaluate("backArts()[0].note")=='додай адресу театру');g.click('[data-a=again]')
-    g.click('[data-a=rej]');ok('відхилено',g.evaluate("db.articles.length")==4);g.click('.toast button');ok('скасовано відхилення',g.evaluate("waitArts().length")==1)
+    g.click('[data-a=rej]');ok('відхилено',g.evaluate("waitArts().length")==2);g.click('.toast button');ok('скасовано відхилення',g.evaluate("waitArts().length")==3)
     g.fill('[data-q=title]','Театр для найменших');g.press('[data-q=title]','Tab');g.click('[data-a=pub]');ok('опубліковано',g.evaluate("arts().some(a=>a.title==='Театр для найменших')"))
     g.fill('[data-qs] >> nth=0','Мій текст');g.press('[data-qs] >> nth=0','Tab');g.click('[data-a=sok] >> nth=0');ok('допис схвалено',g.evaluate("soc().some(x=>x.st==='ok'&&x.text==='Мій текст')"));g.click('[data-a=sno] >> nth=0');ok('допис відхилено',g.evaluate("soc().some(x=>x.st==='no')"))
     nav('journal/babies');ok('узгоджене видно',g.locator('h1').inner_text()=='Театр для найменших')
@@ -65,8 +76,8 @@ with P() as p:
     g.click('.tabs >> text=Афіша і вистави');g.click('text=Додати показ');ok('додано рядок',g.evaluate("db.shows.length")==8);g.click('.toast button');ok('скасовано',g.evaluate("db.shows.length")==7)
     g.locator('text="Зняти"').first.click();ok('знято рядок',g.evaluate("db.shows.length")==6);g.click('.toast button')
     g.select_option('#pe','dulska');g.fill('[data-p=dur]','2 години');g.press('[data-p=dur]','Tab');ok('поле збережено',g.evaluate("play('dulska').dur")=='2 години')
-    g.click('.tabs >> text=робот-редактор');g.wait_for_timeout(150);ok('перевірки пройдено',g.locator('td .good').count()==5,g.locator('td .bad').all_inner_texts())
-    g.locator('.pane >> text="Зняти"').first.click();ok('статтю знято',g.evaluate("arts().length")==3);g.locator('text="Повернути"').click()
+    g.click('.tabs >> text=робот-редактор');g.wait_for_timeout(150);ok('перевірки пройдено',g.locator('td .good').count()==g.evaluate('db.articles.length'),g.locator('td .bad').all_inner_texts())
+    g.locator('.pane >> text="Зняти"').first.click();ok('статтю знято',g.evaluate("db.articles.filter(a=>a.hidden).length")==1);g.locator('text="Повернути"').click()
     g.click('.tabs >> text=робот-маркетолог')
     seen=set()
     for k in('telegram','facebook','instagram','google','blog'): g.select_option('#pl',k);seen.add(g.inner_text('#po'))
@@ -81,8 +92,17 @@ with P() as p:
     g.click('.tabs >> text=Довідка');g.wait_for_timeout(150);ok('довідка',g.locator('h1').inner_text()=='Довідка');g.click('text=Відкрити сайт');ok('на сайт',g.url.endswith('#/'))
     # мобільний
     m=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True,reduced_motion='reduce',timezone_id='Europe/Kyiv').new_page();m.on('pageerror',lambda e:E.append(str(e)))
-    for h in('','cabinet/approve','play/krykhitko','journal','journal/shchedryk','cabinet/help','cabinet/content','cabinet/seo','cabinet/smm'):
+    for h in('','cabinet/approve','play/krykhitko','journal','journal/shchedryk','craft','craft/cues','cabinet/editor','cabinet/help','cabinet/content','cabinet/seo','cabinet/smm'):
         m.goto('about:blank');m.goto(U+'#/'+h);m.wait_for_timeout(500);w=m.evaluate("document.documentElement.scrollWidth");ok('моб. ширина '+h,w<=390,w);m.screenshot(path='m_'+(h or 'home').replace('/','_')+'.png')
     m.goto(U+'#/afisha');m.wait_for_timeout(200);m.tap('.burger');m.tap('.nav >> text=Журнал');m.wait_for_timeout(200);ok('моб. меню',m.url.endswith('journal'))
+    import http.server,threading,functools,shutil,os
+    os.makedirs('/tmp/web/robot',exist_ok=True);shutil.copy('sribnyi-ostriv.html','/tmp/web/index.html')
+    json.dump({'updated':'2026-12-28','items':[{'id':'r1','title':'Новина від робота','lead':'Вступ','cat':'Світ','date':'2026-12-28','body':['Текст '*50],'sources':[['A','https://a.test'],['B','https://b.test']]},{'id':'bad','title':'x','lead':'y','body':['z'],'sources':[['A','javascript:alert(1)']]}]},open('/tmp/web/robot/proposals.json','w'))
+    class H(http.server.SimpleHTTPRequestHandler):
+        def log_message(s,*a): pass
+    S=http.server.ThreadingHTTPServer(('127.0.0.1',8765),functools.partial(H,directory='/tmp/web'));threading.Thread(target=S.serve_forever,daemon=True).start()
+    w=b.new_context().new_page();w.on('pageerror',lambda e:E.append(str(e)));w.goto('http://127.0.0.1:8765/#/cabinet/approve');w.wait_for_timeout(900)
+    ok('пропозиція робота в черзі',w.evaluate("waitArts().some(a=>a.id==='r1')"));ok('небезпечне джерело відкинуто',not w.evaluate("db.articles.some(a=>a.id==='bad')"))
+    w.click('[data-art=r1] [data-a=pub]');ok('пропозицію опубліковано',w.evaluate("arts()[0].id==='r1'||arts().some(a=>a.id==='r1')"));w.goto('about:blank');w.goto('http://127.0.0.1:8765/#/cabinet/editor');w.wait_for_timeout(700);ok('не дублюється',w.evaluate("db.articles.filter(a=>a.id==='r1').length")==1);w.click('[data-a=robo]');w.wait_for_timeout(300);ok('кнопка перевірки','28 грудня' in w.inner_text('.rs'),w.inner_text('.rs'))
     b.close()
 print(sum(R),'з',len(R),'помилки JS:',E)
