@@ -12,4 +12,4 @@
 
 Шрифти (ліцензія OFL): Great Vibes, Cormorant Infant, Forum, Commissioner. `img/pen-cyr.woff` – Great Vibes зі збільшеним відступом після літери «С».
 
-Сцена й шість афіш – власні 3D-рендери (Blender), код у `source/render/s.py`: `python3 s.py aladdin 900 56`.
+Сцена – шейдер `source/src/curtain.js`: нічний острів і бордовий оксамит. Афіші тимчасові: класичний живопис у суспільному надбанні (Вікісховище), автори й назви у `PAINT` в `source/src/art.js`. Їх замінять фото вистав від театру.
