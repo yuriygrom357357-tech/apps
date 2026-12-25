@@ -187,3 +187,16 @@ button.pl{cursor:pointer;transition:transform .2s}button.pl:hover{transform:scal
 @media(min-width:1101px){.tcs:not(.tri) .tc:last-child:nth-child(3n+1){grid-column:1/-1}.tcs:not(.tri) .tc:last-child:nth-child(3n+2){grid-column:span 2}.tc:last-child:is(:nth-child(3n+1),:nth-child(3n+2)):not(.np) a{flex-direction:row}.tc:last-child:is(:nth-child(3n+1),:nth-child(3n+2)):not(.np) .ph{flex:0 0 46%}.tc:last-child:is(:nth-child(3n+1),:nth-child(3n+2)):not(.np) a>div:last-child{justify-content:center}.tc:last-child:is(:nth-child(3n+1),:nth-child(3n+2)):not(.np) small{margin-top:0}}
 .tgt .big{font:italic 600 clamp(26px,2.6vw,38px)/1.35 var(--d);max-width:24em}@media(max-width:700px){.ta{gap:12px}.ta .btn{padding-inline:15px}.ta .lnk,.ta a:last-child{font-size:14.5px}}
 .au{grid-column:1/-1;width:100%;height:42px;color-scheme:dark;border-radius:99px}button.pl.on:after{left:50%;top:50%;transform:translate(-50%,-50%);width:16px;height:18px;box-sizing:border-box}
+.lng{display:inline-flex;flex:none;order:2;padding:3px;border-radius:999px;background:linear-gradient(180deg,#0006,#ffffff12);box-shadow:inset 0 2px 5px #000a,inset 0 0 0 1px #ffffff2e}
+.lng button{min-width:46px;min-height:38px;padding:0 11px;border:0;border-radius:999px;background:none;color:#d9dbe6;font:600 13px/1 Commissioner,sans-serif;letter-spacing:.04em;cursor:pointer;transition:color .2s,background .2s}
+.lng button:hover{color:#fff}.lng button[aria-pressed=true]{color:#0a0a10;background:linear-gradient(180deg,#fff,#c9ccd8 55%,#eceef5);box-shadow:inset 0 1px 0 #fff,0 3px 8px #0009}
+.lng button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.top .nav{order:1;margin-left:auto}.top .burger{order:3}
+.enr{margin-bottom:16px}.enr>p:not(.qk){margin:4px 0 12px}
+.nav>a,.nv>a,.nav .lock{white-space:nowrap}.brand svg{flex:none}
+@media(max-width:1440px){.top .nav .lock span{display:none}.top .nav .lock{padding:9px}}
+@media(max-width:1240px){.top{gap:16px}.top .brand{font-size:33px;gap:9px}.top .nav{gap:6px 12px;font-size:14.5px}.lng button{min-width:40px;padding:0 8px}}
+@media(max-width:1060px){.top .brand{font-size:29px}.top .nav{gap:6px 9px;font-size:14px}}
+@media(max-width:980px){.top .nav{gap:0;font-size:16px;margin:0}.top .nav .lock span{display:inline}.top .nav .lock{padding:14px 20px}.lng{margin-left:auto}}
+@media(max-width:560px){.top{gap:9px}.top .brand svg{display:none}.top .brand{font-size:28px}.top .burger{padding:11px 14px}.lng button{min-width:37px;padding:0 6px;font-size:12.5px}}
+@media(max-width:374px){.lng button[aria-pressed=true]{display:none}.top .brand{font-size:26px}}
