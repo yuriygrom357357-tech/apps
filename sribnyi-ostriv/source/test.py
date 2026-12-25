@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright as P
-import json,secrets,os
-U='file:///home/claude/site/sribnyi-ostriv.html';R=[];E=[]
+import json,secrets,os,mkt
+PW=mkt.build();U='file:///home/claude/site/t-ostriv.html';R=[];E=[];ADM=os.path.exists('admin.json')
 def ok(n,c,x=''): R.append(bool(c)); print('OK ' if c else 'FAIL',n,x if not c else '')
 with P() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--use-fake-ui-for-media-stream'])
@@ -64,15 +64,20 @@ with P() as p:
     for a in g.evaluate("crafts().map(a=>a.id)"): nav('craft/'+a);ok('майстерня '+a,g.locator('.artl h1').count()==1 and g.locator('aside a[href^=http]').count()>0)
     import os
     # вхід
-    PW=secrets.token_hex(6)
     def enter(q,first=True):
         q.fill('[name=p1]',PW)
-        if first: q.fill('[name=p2]',PW)
         q.click('.lg .btn.sil');q.wait_for_selector('.cab',timeout=8000)
-    nav('');ok('без входу немає кнопки змін',g.locator('.ebar').count()==0);g.click('.lock');g.wait_for_timeout(100);ok('без пароля кабінет закрито',g.locator('.cab').count()==0 and 'Створіть пароль' in g.inner_text('.lg'))
-    g.fill('[name=p1]',PW);g.fill('[name=p2]',PW+'x');g.click('.lg .btn.sil');ok('паролі не збігаються','не збігаються' in g.inner_text('#le'));enter(g);ok('увійшов',g.locator('h1').inner_text()=='Помічник')
+    nav('');ok('без входу немає кнопки змін',g.locator('.ebar').count()==0);g.click('.lock');g.wait_for_timeout(100);ok('без пароля кабінет закрито',g.locator('.cab').count()==0 and 'Адміністратор у театру один' in g.inner_text('.lg') and g.locator('[name=p2]').count()==0)
+    enter(g);ok('увійшов',g.locator('h1').inner_text()=='Помічник')
     ok('пароль не лежить відкрито',PW not in g.evaluate("JSON.stringify(localStorage)"));g.click('.tabs >> text=Вийти');g.wait_for_timeout(100);nav('cabinet/approve');ok('після виходу закрито',g.locator('.cab').count()==0)
-    g.fill('[name=p1]','hybnyi-parol');g.click('.lg .btn.sil');g.wait_for_timeout(700);ok('хибний пароль','не підходить' in g.inner_text('#le'));g.click('text=Забули пароль?');ok('скидання',g.locator('[data-a=wipe]').is_visible());enter(g,False);ok('вхід удруге',g.locator('.cab').count()==1)
+    g.fill('[name=p1]','hybnyi-parol');g.click('.lg .btn.sil');g.wait_for_timeout(1500);ok('хибний пароль','не підходить' in g.inner_text('#le'));g.click('text=Забули пароль?');ok('забутий пароль',g.locator('#fg a').is_visible());enter(g);ok('вхід удруге',g.locator('.cab').count()==1)
+    nav('cabinet/setup');g.fill('[name=p1]','korotkyi');g.fill('[name=p2]','korotkyi');g.click('.lg .btn.sil');ok('короткий пароль не приймає',g.locator('#nk').count()==0)
+    X=secrets.token_hex(8);g.fill('[name=p1]',X);g.fill('[name=p2]',X+'x');g.click('.lg .btn.sil');ok('паролі не збігаються','не збігаються' in g.inner_text('#le'))
+    g.fill('[name=p2]',X);g.click('.lg .btn.sil');g.wait_for_selector('#nk');K=g.input_value('#nk');ok('ключ створено',K.startswith('SO1.') and X not in K)
+    import hashlib,base64;ok('ключ правильний',base64.b64encode(hashlib.pbkdf2_hmac('sha256',X.encode(),base64.b64decode(K.split('.')[1]),600000)).decode()==K.split('.')[2]);ok('ключ не пускає',g.evaluate("ADMIN.hash")!=K.split('.')[2])
+    z=b.new_context().new_page();z.goto(U+'#/cabinet');z.wait_for_timeout(300);z.fill('[name=p1]',X);z.click('.lg .btn.sil');z.wait_for_timeout(1500);ok('другий адміністратор не входить',z.locator('.cab').count()==0 and 'не підходить' in z.inner_text('#le'))
+    z.evaluate("sessionStorage.setItem('sribnyi-ostriv-in','1');localStorage.setItem('sribnyi-ostriv-pass','{}')");z.reload();z.wait_for_timeout(300);ok('стара позначка не пускає',z.locator('.cab').count()==0)
+    z.goto('file:///home/claude/site/sribnyi-ostriv.html#/cabinet');z.wait_for_timeout(300);ok('без ключа вхід закрито',ADM or ('Вхід поки закрито' in z.inner_text('.lg') and z.locator('.lg input').count()==0));z.close()
     # актори й оголошення
     nav('people');ok('актори',g.locator('.pcard').count()==15 and g.locator('.pl-l').count()==1)
     for i in g.evaluate("crew().map(p=>p.id)"): nav('people/'+i);ok('людина '+i,g.locator('.per h1').count()==1 and 'undefined' not in g.inner_text('#app'))
@@ -93,7 +98,7 @@ with P() as p:
     g.locator('[data-a=off]').first.click();ok('скасований лишається',g.evaluate("bill().length-upcoming().length")==1);nav('afisha');ok('видно скасування','Скасовано' in g.inner_text('.rows') and g.evaluate("events().some(e=>e.eventStatus.includes('Cancelled'))"))
     nav('cabinet/help');ok('привітання','важливо сьогодні' in g.inner_text('.chat'))
     def say0(t): g.fill('#say',t);g.press('#say','Enter');g.wait_for_timeout(60);return g.locator('.msg.bot').last.inner_text()
-    for q,w in(('Як змінити пароль?','Довідку'),('Як додати виставу?','календар'),('Як скасувати показ?','Скасуй'),('Як додати фото?','Додати файл'),('Як змінити склад?','Хто грає'),('Як виправити текст?','відкрийте на сайті')): r=say0(q);ok('підказка: '+q,w in r,r)
+    for q,w in(('Як змінити пароль?','новий ключ'),('Як додати виставу?','календар'),('Як скасувати показ?','Скасуй'),('Як додати фото?','Додати файл'),('Як змінити склад?','Хто грає'),('Як виправити текст?','відкрийте на сайті')): r=say0(q);ok('підказка: '+q,w in r,r)
     r=say0('Кайдашева сім’я 14 лютого о 17:00, Аладдін 15 лютого о 12:00');ok('кілька показів','показів: 2' in r,r)
     r=say0('Попередження до Кайдашевої сім’ї 14 лютого: початок о 18:00');ok('попередження',g.evaluate("db.shows.some(s=>s.note==='Початок о 18:00.')"),r)
     r=say0('Скасуй Аладдіна 15 лютого');ok('скасування словами','Скасовано' in r,r)
@@ -191,7 +196,7 @@ with P() as p:
         m.goto('about:blank');m.goto(U+'#/'+h);m.wait_for_timeout(500);w=m.evaluate("document.documentElement.scrollWidth");ok('моб. ширина '+h,w<=390,w);m.screenshot(path='m_'+(h or 'home').replace('/','_')+'.png')
     m.goto(U+'#/afisha');m.wait_for_timeout(200);m.tap('.burger');m.tap('.nav >> text=Журнал');m.wait_for_timeout(200);ok('моб. меню',m.url.endswith('journal'))
     import http.server,threading,functools,shutil,os
-    os.makedirs('/tmp/web/robot',exist_ok=True);shutil.copy('sribnyi-ostriv.html','/tmp/web/index.html')
+    os.makedirs('/tmp/web/robot',exist_ok=True);shutil.copy('t-ostriv.html','/tmp/web/index.html')
     json.dump({'updated':'2026-12-28','films':[{'id':'kf1','title':'Фільм робота','theatre':'Театр','text':'Опис','url':'https://operavision.eu/x','yt':'abcdefghijk'},{'id':'kf3','title':'Театр у Москві','theatre':'y','text':'z','url':'https://operavision.eu/z'},{'id':'kf2','title':'x','theatre':'y','text':'z','url':'javascript:alert(1)'}],'items':[{'id':'r1','title':'Новина від робота','lead':'Вступ','cat':'Світ','date':'2026-12-28','body':['Текст '*50],'sources':[['A','https://a.test'],['B','https://b.test']]},{'id':'bad','title':'x','lead':'y','body':['z'],'sources':[['A','javascript:alert(1)']]}]},open('/tmp/web/robot/proposals.json','w'))
     class H(http.server.SimpleHTTPRequestHandler):
         def log_message(s,*a): pass
