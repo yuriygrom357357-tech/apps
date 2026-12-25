@@ -8,7 +8,7 @@ with P() as p:
     c=b.new_context(viewport={'width':1366,'height':820},timezone_id='Europe/Kyiv',reduced_motion='reduce');c.route('http*://**',lambda r:r.fulfill(status=200,body='x'));g=c.new_page();g.on('pageerror',lambda e:E.append(str(e)))
     g.goto(U);g.wait_for_timeout(300);ok('типово українська',g.inner_text('.nav >> nth=0').startswith('Афіша') and g.evaluate("document.documentElement.lang")=='uk')
     g.click('.lng >> text=ENG');g.wait_for_timeout(200);ok('ENG вмикає англійську',"What’s on" in g.inner_text('.nav') and g.evaluate("document.documentElement.lang")=='en' and 'lang=en' in g.url)
-    ok('заголовок вкладки',g.title().startswith('Sribnyi Ostriv, a theatre'),g.title())
+    ok('коротка дата',g.locator('.conc [name=s] option').first.inner_text()=='Sat, 26 Dec, 12:00',g.locator('.conc [name=s] option').first.inner_text());ok('перехід до змісту',g.locator('.skip').text_content()=='Skip to content');ok('заголовок вкладки',g.title().startswith('Sribnyi Ostriv, a theatre'),g.title())
     for t,h in (("What’s on",'afisha'),('Plays','plays'),('Actors','people'),('News','board'),('Journal','journal'),('Workshop','craft'),('Cinema','cinema'),('Theatre','theatre')):
         g.click(f'.nav >> text="{t}"');g.wait_for_timeout(120);ok('меню '+t,g.url.endswith(h));ok('без української: '+h,not g.evaluate(VIS),g.evaluate(VIS)[:4])
     g.click('.nav >> text="Journal"');g.wait_for_timeout(100)
