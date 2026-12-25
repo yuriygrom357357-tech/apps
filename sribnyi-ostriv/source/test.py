@@ -30,6 +30,23 @@ with P() as p:
     for i in range(n): g.click('[data-a=mnext]');ok(f'розворот {i+1}',g.locator('.mpos').inner_text()==f'Розворот {i+1} з {n}' and g.locator('.pr h3').count()==1)
     ok('кінець журналу',g.locator('[data-a=mnext]').is_disabled());g.click('[data-a=mprev]');ok('назад',f'{n-1} з' in g.inner_text('.mpos'));g.keyboard.press('ArrowLeft');ok('клавіша',f'{n-2} з' in g.inner_text('.mpos'));g.click('.pr .rd');g.wait_for_timeout(100);ok('читати статтю',g.locator('.artl h1').count()==1)
     ok('рубрика Театр і кіно',g.evaluate("arts().filter(a=>a.cat==='Театр і кіно').length")==5)
+    ok('жодної забороненої теми',g.evaluate("[...SEED.articles,...SEED.deeds,...SEED.tracks].filter(offTopic).map(a=>a.id)")==[],g.evaluate("[...SEED.articles,...SEED.deeds,...SEED.tracks].filter(offTopic).map(a=>a.id)"))
+    ok('id статей унікальні',g.evaluate("new Set(SEED.articles.map(a=>a.id)).size===SEED.articles.length"))
+    ok('у статей є джерела',g.evaluate("SEED.articles.filter(a=>SECT[a.sec]&&!(a.sources?.length)).length")==0)
+    for s in ('tech','music'):
+        for a in g.evaluate(f"sect('{s}').map(a=>a.id)"): nav(s+'/'+a);ok(s+' '+a,g.locator('.artl h1').count()==1 and g.evaluate("[...document.querySelectorAll('.artl img')].every(i=>i.naturalWidth>0)"))
+    nav('tech/tt-flies');g.click('[data-a=ytgo] >> nth=0');ok('відео вмикається',g.locator('.ytb iframe').count()==1)
+    nav('tech')
+    for i in range(11): g.click(f'.cp >> nth={i}');ok(f'розріз {i+1}',g.locator('.cut-c h3').inner_text() in g.locator('.cut-t .chip[aria-pressed=true]').inner_text())
+    nav('music');ok('фонотека',g.locator('.tr:visible').count()==19)
+    for x in ('Спокій','Сум','Тривога','Весело','Урочисто','Українська'): g.click(f'[data-a=tmood] >> text="{x}"');ok('настрій '+x,0<g.locator('.tr:visible').count()<19)
+    g.click('.ns .pl >> nth=0');g.wait_for_timeout(300);ok('шум грає',g.locator('.pl.on').count()==1);g.click('.pl.on');ok('шум зупинено',g.locator('.pl.on').count()==0)
+    for p,w in ((['Народна','Граємо'],'Так'),(['Автор живий','літери NC'],'Поки що ні'),(['Автор помер','Із запису','CC0'],'Так')):
+        for q in p: g.click(f'.rqb >> text={q}')
+        ok('права '+w,g.locator('.rqb h3').inner_text()==w);g.click('.rqb >> text=Спочатку')
+    ok('підпис',g.evaluate("tcredit(db.tracks.find(t=>t.id==='lys-elegy'))").endswith('by-sa/3.0. Джерело: Вікісховище'))
+    nav('together');ok('разом',g.locator('.dd1').count()==5 and g.locator('.soon').count()==1)
+    g.hover('.nv >> nth=0');g.click('.dd >> text="Музика"');ok('підменю',g.url.endswith('music'))
     nav('craft');ok('школа: троє дверей',g.locator('.door').count()==3 and g.locator('#sl li').count()==g.evaluate("crafts().length"))
     for w in('actor','director','team'): g.click(f'[data-a=swho][data-id={w}]');ok('школа: '+w,0<g.locator('#sl li:visible').count()<28)
     g.locator('[data-a=swho]').first.click()
@@ -87,7 +104,13 @@ with P() as p:
     r=say0('https://www.youtube.com/watch?v=abcdefghijz');r=say0('«Лісова пісня», театр у Рівному');ok('відео за посиланням',g.evaluate("waitFilms().some(f=>f.title==='Лісова пісня')"),r)
     r=say0('Підтверди відео');g.locator('.msg.bot').last.locator('text=Опублікувати «Лісова пісня»').click();ok('відео підтверджено',g.evaluate("top10().some(f=>f.title==='Лісова пісня')"))
     r=say0('Оголошення: гастролі у Москві');ok('межі тем у помічника','заборонена' in r,r)
-    for h in('help','approve','content','board','people','house','editor','cinema','seo','smm','guide'):
+    nav('cabinet/deeds');g.click('[data-a=dpub]');ok('без розповіді не публікує',g.evaluate("!!db.deeds.find(d=>d.id==='front').status"))
+    g.fill('[data-dd=text]','Зіграли для захисників. Дякуємо їм.');g.press('[data-dd=text]','Tab');g.set_input_files('[data-dup]','/home/claude/site/media/pit.webp');g.wait_for_timeout(300);g.click('[data-a=dpub]');nav('together');ok('подія на сайті',g.locator('#d-front img').count()==1 and g.locator('.soon').count()==0)
+    nav('cabinet/tracks')
+    for k,v in (('title','Проба'),('who','Автор'),('url','https://a.b/c.mp3'),('page','https://a.b/c')): g.fill(f'[data-f=tadd] [name={k}]',v)
+    g.click('[data-f=tadd] .btn');nav('music');ok('запис у фонотеці',g.locator('.tr').count()==20);ok('кнопка редагування',g.locator('.ebar').count()==1)
+    g.evaluate("db.tracks.shift();db.deeds=clone(SEED.deeds);save()")
+    for h in('help','approve','content','board','people','deeds','tracks','house','editor','cinema','seo','smm','guide'):
         nav('cabinet/'+h);ok('кабінет '+h,g.locator('.pane h1').count()==1);ok('підказка '+h,h=='help' or g.locator('.tip').count()==1)
     g.fill('.tip input','як дати оголошення?');g.click('.tip button');g.wait_for_timeout(300);ok('запитання з будь-якого розділу','своїми словами' in g.locator('.msg.bot').last.inner_text())
     g.click('.tabs >> text=Повернути початковий');g.evaluate("undo=[];chat=[]")
@@ -164,7 +187,7 @@ with P() as p:
     # мобільний
     m=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True,reduced_motion='reduce',timezone_id='Europe/Kyiv').new_page();m.on('pageerror',lambda e:E.append(str(e)))
     m.goto(U+'#/cabinet');m.wait_for_timeout(300);enter(m)
-    for h in('','people','people/raievskyi','board','cabinet/people','cabinet/board','cabinet/house','cinema','cinema/sarka','cabinet/cinema','cabinet/approve','play/krykhitko','journal','journal/shchedryk','craft','craft/actor','craft/cues','craft/hagen','cabinet/editor','cabinet/help','cabinet/content','cabinet/seo','cabinet/smm'):
+    for h in('','people','people/raievskyi','board','cabinet/people','cabinet/board','cabinet/house','cinema','cinema/sarka','cabinet/cinema','cabinet/approve','play/krykhitko','journal','journal/shchedryk','craft','craft/actor','craft/cues','craft/hagen','cabinet/editor','cabinet/help','cabinet/content','cabinet/seo','cabinet/smm','tech','tech/tt-ghost','music','together','cabinet/deeds','cabinet/tracks'):
         m.goto('about:blank');m.goto(U+'#/'+h);m.wait_for_timeout(500);w=m.evaluate("document.documentElement.scrollWidth");ok('моб. ширина '+h,w<=390,w);m.screenshot(path='m_'+(h or 'home').replace('/','_')+'.png')
     m.goto(U+'#/afisha');m.wait_for_timeout(200);m.tap('.burger');m.tap('.nav >> text=Журнал');m.wait_for_timeout(200);ok('моб. меню',m.url.endswith('journal'))
     import http.server,threading,functools,shutil,os
